@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LegendsRP — полуванильный майнкрафт RP</title>
+    <!-- Font Awesome для иконок (бесплатно) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        /* Сброс и базовые стили */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            transition: background-color 0.3s ease, color 0.2s ease, border-color 0.2s ease;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            /* Градиент для глубины */
+            background-image: radial-gradient(circle at 30% 40%, rgba(255, 200, 50, 0.15) 0%, transparent 30%),
+                              radial-gradient(circle at 80% 70%, rgba(255, 180, 40, 0.1) 0%, transparent 40%);
+        }
+
+        /* Тема светлая (по умолчанию) */
+        body.theme-light {
+            --bg-base: #f7f5f0;
+            --glass-bg: rgba(255, 250, 240, 0.6);
+            --glass-border: rgba(255, 215, 120, 0.5);
+            --text-primary: #3a2c1b;
+            --text-secondary: #5e4a2e;
+            --accent: #f5b042;
+            --accent-hover: #f39c12;
+            --shadow: 0 8px 32px rgba(255, 200, 70, 0.15);
+            --icon-color: #b57c2a;
+            --card-bg: rgba(255, 245, 220, 0.7);
+            --switch-icon: '\f185';  /* солнце */
+        }
+
+        /* Тема тёмная */
+        body.theme-dark {
+            --bg-base: #1e1b16;
+            --glass-bg: rgba(30, 25, 20, 0.7);
+            --glass-border: rgba(245, 176, 66, 0.5);
+            --text-primary: #f0e5d2;
+            --text-secondary: #d4b68a;
+            --accent: #f5b042;
+            --accent-hover: #f39c12;
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            --icon-color: #f5b042;
+            --card-bg: rgba(40, 35, 30, 0.8);
+            --switch-icon: '\f186';  /* луна */
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+        }
+
+        /* Контейнер приложения */
+        .app {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+            width: 100%;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* Шапка с переключателем темы */
+        .header {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            padding: 10px 0 20px;
+        }
+
+        .theme-toggle {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 40px;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            box-shadow: var(--shadow);
+            color: var(--text-primary);
+            font-weight: 500;
+            transition: transform 0.2s;
+        }
+
+        .theme-toggle:hover {
+            transform: scale(1.02);
+            background: var(--accent);
+            color: #1e1b16;
+        }
+
+        .theme-toggle i {
+            font-size: 1.2rem;
+            color: var(--icon-color);
+        }
+
+        .theme-toggle:hover i {
+            color: #1e1b16;
+        }
+
+        /* Основной блок (левая часть + меню справа) */
+        .main-layout {
+            display: flex;
+            gap: 25px;
+            flex: 1;
+        }
+
+        /* Левая область — контент (стеклянная карточка) */
+        .content-area {
+            flex: 1;
+            background: var(--glass-bg);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid var(--glass-border);
+            border-radius: 40px;
+            padding: 35px 40px;
+            box-shadow: var(--shadow);
+            min-height: 70vh;
+            overflow-y: auto;
+        }
+
+        /* Страницы (по умолчанию скрыты, показываются через JS) */
+        .page {
+            display: none;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Стили контента внутри страниц */
+        .page h1 {
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+            color: var(--accent);
+            border-left: 6px solid var(--accent);
+            padding-left: 20px;
+        }
+
+        .page h2 {
+            margin: 25px 0 15px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .page p {
+            line-height: 1.7;
+            margin-bottom: 20px;
+            font-size: 1.1rem;
+        }
+
+        .page img {
+            max-width: 100%;
+            border-radius: 25px;
+            margin: 20px 0;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--glass-border);
+        }
+
+        .video-wrapper {
+            position: relative;
+            padding-bottom: 56.25%; /* 16:9 */
+            height: 0;
+            margin: 25px 0;
+            border-radius: 25px;
+            overflow: hidden;
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--shadow);
+        }
+
+        .video-wrapper iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Карточки для правил / топов */
+        .rule-card, .top-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(5px);
+            border: 1px solid var(--glass-border);
+            border-radius: 25px;
+            padding: 20px 25px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow);
+        }
+
+        .rule-card i {
+            color: var(--accent);
+            margin-right: 15px;
+            font-size: 1.5rem;
+            width: 30px;
+        }
+
+        .rule-card h3 {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        /* Таблица топов */
+        .tops-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        .tops-table th {
+            text-align: left;
+            padding: 15px 10px;
+            background: var(--accent);
+            color: #1e1b16;
+            font-weight: 600;
+            border-radius: 15px 15px 0 0;
+        }
+
+        .tops-table td {
+            padding: 12px 10px;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .tops-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .tops-table .rank {
+            font-weight: bold;
+            color: var(--accent);
+            font-size: 1.2rem;
+        }
+
+        /* Правое меню (стеклянное) */
+        .menu-panel {
+            width: 260px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid var(--glass-border);
+            border-radius: 40px;
+            padding: 30px 15px;
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            height: fit-content;
+        }
+
+        .menu-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 18px 20px;
+            border-radius: 30px;
+            color: var(--text-primary);
+            text-decoration: none;
+            font-size: 1.2rem;
+            font-weight: 500;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+            cursor: pointer;
+        }
+
+        .menu-item i {
+            font-size: 1.6rem;
+            width: 30px;
+            color: var(--icon-color);
+            transition: color 0.2s;
+        }
+
+        .menu-item:hover {
+            background: var(--accent);
+            border-color: var(--glass-border);
+            color: #1e1b16;
+            transform: translateX(-5px);
+        }
+
+        .menu-item:hover i {
+            color: #1e1b16;
+        }
+
+        .menu-item.active {
+            background: var(--accent);
+            color: #1e1b16;
+            border: 1px solid var(--glass-border);
+        }
+
+        .menu-item.active i {
+            color: #1e1b16;
+        }
+
+        /* Адаптация под мобильные */
+        @media (max-width: 900px) {
+            .main-layout {
+                flex-direction: column-reverse;
+            }
+            .menu-panel {
+                width: 100%;
+                flex-direction: row;
+                flex-wrap: wrap;
+                justify-content: center;
+                padding: 15px;
+                border-radius: 50px;
+            }
+            .menu-item {
+                padding: 12px 20px;
+                font-size: 1rem;
+            }
+            .menu-item i {
+                font-size: 1.3rem;
+            }
+            .content-area {
+                padding: 25px;
+            }
+        }
+
+        @media (max-width: 500px) {
+            .menu-item span {
+                display: none; /* на очень узких экранах только иконки */
+            }
+            .menu-item i {
+                margin-right: 0;
+            }
+        }
+
+        /* Украшения: желтые акценты */
+        ::selection {
+            background: var(--accent);
+            color: #1e1b16;
+        }
+    </style>
+</head>
+<body class="theme-light">
+    <div class="app">
+        <div class="header">
+            <div class="theme-toggle" id="themeToggle">
+                <i class="fas fa-sun"></i>
+                <span>Светлая тема</span>
+            </div>
+        </div>
+
+        <div class="main-layout">
+            <!-- Левая часть: контентные страницы -->
+            <div class="content-area" id="contentArea">
+                <!-- Страница Главная -->
+                <div class="page active" id="page-home">
+                    <h1>Добро пожаловать в LegendsRP!</h1>
+                    <p>Полуванильный RPG сервер в мире Minecraft. Мы создаём уникальные приключения с элементами ролевой игры, сохраняя классическое выживание.</p>
+                    <img src="https://images.unsplash.com/photo-1600912714557-6c0fd4b1b3b1?q=80&w=2070&auto=format&fit=crop" alt="Minecraft RPG" style="max-height: 300px; width: 100%; object-fit: cover;">
+                    <h2>Что вас ждёт?</h2>
+                    <p>• Кастомные ивенты каждую неделю<br>• Магия и легендарные предметы<br>• Дружное комьюнити и экономика<br>• Система кланов и территорий</p>
+                    <div class="video-wrapper">
+                        <iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ?si=9Kk5xKzX5X5X5X5X" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+                    </div>
+                    <p>Наш трейлер (скоро заменим на реальный). Присоединяйся к нам!</p>
+                </div>
+
+                <!-- Страница Правила -->
+                <div class="page" id="page-rules">
+                    <h1>Правила сервера</h1>
+                    <div class="rule-card">
+                        <h3><i class="fas fa-shield-alt"></i> 1. Уважение к игрокам</h3>
+                        <p>Запрещены оскорбления, токсичность, гриферство. Мы за дружелюбную атмосферу.</p>
+                    </div>
+                    <div class="rule-card">
+                        <h3><i class="fas fa-gavel"></i> 2. Ролевая игра</h3>
+                        <p>Старайтесь отыгрывать своего персонажа. Использование читов и багов вне RP запрещено.</p>
+                    </div>
+                    <div class="rule-card">
+                        <h3><i class="fas fa-cubes"></i> 3. Постройки и территории</h3>
+                        <p>Не стройте на чужих участках без согласия. Приваты работают через /claim.</p>
+                    </div>
+                    <div class="rule-card">
+                        <h3><i class="fas fa-scroll"></i> 4. Торговля и экономика</h3>
+                        <p>Запрещён обман при сделках. Используйте /pay и магазины.</p>
+                    </div>
+                    <img src="https://images.unsplash.com/photo-1598887143037-9cd2b6f9a6a5?q=80&w=2071&auto=format&fit=crop" alt="Rules" style="max-height: 250px; width: 100%; object-fit: cover;">
+                </div>
+
+                <!-- Страница Ивенты -->
+                <div class="page" id="page-events">
+                    <h1>Активные ивенты</h1>
+                    <div class="rule-card">
+                        <h3><i class="fas fa-calendar-alt"></i> Еженедельный турнир</h3>
+                        <p>Каждую субботу в 19:00 МСК — PvP-битва на арене. Призы: игровая валюта и легендарные предметы.</p>
+                        <small>Следующий: 12 апреля</small>
+                    </div>
+                    <div class="rule-card">
+                        <h3><i class="fas fa-tree"></i> Охота за сокровищами</h3>
+                        <p>Ищем сундуки по всему миру. Координаты выдаются в Discord. Начало сегодня в 20:00.</p>
+                    </div>
+                    <div class="video-wrapper">
+                        <iframe src="https://www.youtube.com/embed/3yFdyMhGz9g?si=J9kLkLkLkLkLkLkL" title="YouTube video player" frameborder="0" allowfullscreen></iframe>
+                    </div>
+                    <h2>Записи прошлых ивентов</h2>
+                    <p>Скоро здесь появятся видео и фотоотчёты.</p>
+                </div>
+
+                <!-- Страница Топы (добавленная идея) -->
+                <div class="page" id="page-tops">
+                    <h1>Топы игроков</h1>
+                    <table class="tops-table">
+                        <tr><th>Ранг</th><th>Игрок</th><th>Уровень</th><th>Время в игре</th></tr>
+                        <tr><td class="rank">1</td><td>Legionnaire_X</td><td>86</td><td>520 ч</td></tr>
+                        <tr><td class="rank">2</td><td>Варвар_Рыжий</td><td>79</td><td>480 ч</td></tr>
+                        <tr><td class="rank">3</td><td>Эльфийка_Luna</td><td>77</td><td>450 ч</td></tr>
+                        <tr><td class="rank">4</td><td>Dr_Hex</td><td>72</td><td>400 ч</td></tr>
+                        <tr><td class="rank">5</td><td>Маг_Морфеус</td><td>68</td><td>370 ч</td></tr>
+                    </table>
+                    <h2 style="margin-top: 30px;">Топ по кланам</h2>
+                    <table class="tops-table">
+                        <tr><th>Место</th><th>Клан</th><th>Очки</th></tr>
+                        <tr><td class="rank">1</td><td>Ночные Волки</td><td>12500</td></tr>
+                        <tr><td class="rank">2</td><td>Железный Кулак</td><td>11200</td></tr>
+                        <tr><td class="rank">3</td><td>Серебряная Луна</td><td>9800</td></tr>
+                    </table>
+                    <img src="https://images.unsplash.com/photo-1601821765780-7547f8f3bf4f?q=80&w=2070&auto=format&fit=crop" alt="top players" style="max-height: 250px; margin-top: 25px;">
+                </div>
+            </div>
+
+            <!-- Правая панель меню -->
+            <div class="menu-panel" id="menuPanel">
+                <div class="menu-item active" data-page="home">
+                    <i class="fas fa-home"></i>
+                    <span>Главная</span>
+                </div>
+                <div class="menu-item" data-page="rules">
+                    <i class="fas fa-book"></i>
+                    <span>Правила</span>
+                </div>
+                <div class="menu-item" data-page="events">
+                    <i class="fas fa-calendar-check"></i>
+                    <span>Ивенты</span>
+                </div>
+                <div class="menu-item" data-page="tops">
+                    <i class="fas fa-trophy"></i>
+                    <span>Топы</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // Переключение страниц по клику на пункты меню
+            const menuItems = document.querySelectorAll('.menu-item');
+            const pages = document.querySelectorAll('.page');
+
+            function setActivePage(pageId) {
+                pages.forEach(page => page.classList.remove('active'));
+                const activePage = document.getElementById(`page-${pageId}`);
+                if (activePage) activePage.classList.add('active');
+
+                menuItems.forEach(item => {
+                    if (item.dataset.page === pageId) {
+                        item.classList.add('active');
+                    } else {
+                        item.classList.remove('active');
+                    }
+                });
+            }
+
+            menuItems.forEach(item => {
+                item.addEventListener('click', (e) => {
+                    const page = item.dataset.page;
+                    if (page) setActivePage(page);
+                });
+            });
+
+            // Переключение темы (светлая/тёмная)
+            const themeToggle = document.getElementById('themeToggle');
+            const body = document.body;
+            const themeIcon = themeToggle.querySelector('i');
+            const themeText = themeToggle.querySelector('span');
+
+            // Проверяем сохранённую тему в localStorage
+            const savedTheme = localStorage.getItem('legendsRP_theme');
+            if (savedTheme) {
+                body.className = savedTheme;
+                updateThemeToggle(savedTheme === 'theme-dark');
+            }
+
+            function updateThemeToggle(isDark) {
+                if (isDark) {
+                    themeIcon.className = 'fas fa-moon';
+                    themeText.textContent = 'Тёмная тема';
+                } else {
+                    themeIcon.className = 'fas fa-sun';
+                    themeText.textContent = 'Светлая тема';
+                }
+            }
+
+            themeToggle.addEventListener('click', () => {
+                if (body.classList.contains('theme-light')) {
+                    body.classList.remove('theme-light');
+                    body.classList.add('theme-dark');
+                    updateThemeToggle(true);
+                    localStorage.setItem('legendsRP_theme', 'theme-dark');
+                } else {
+                    body.classList.remove('theme-dark');
+                    body.classList.add('theme-light');
+                    updateThemeToggle(false);
+                    localStorage.setItem('legendsRP_theme', 'theme-light');
+                }
+            });
+
+            // Дополнительно: подсветка активного пункта при загрузке (если вдруг)
+            const currentPage = document.querySelector('.page.active')?.id.replace('page-', '');
+            if (currentPage) {
+                menuItems.forEach(item => {
+                    if (item.dataset.page === currentPage) {
+                        item.classList.add('active');
+                    }
+                });
+            }
+        })();
+    </script>
+
+    <!-- Небольшой фикс для иконок (Font Awesome) и видео, чтобы не ломали макет -->
+    <style>
+        .video-wrapper iframe { border: none; }
+        img { object-fit: cover; }
+        .fa, .fas, .far { font-family: "Font Awesome 6 Free"; }
+    </style>
+</body>
+</html>
